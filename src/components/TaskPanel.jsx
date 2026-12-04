@@ -6,6 +6,7 @@ import {
   PRIORITY_WEIGHTS, formatDisplayDate, getBucketStyle, getPriorityStyle, getTodayString, isOverdue,
 } from '../utils';
 
+const PRIORITY_COLORS = { High: '#ffb4ab', Medium: '#ffe082', Low: '#c2e7ff' };
 const fieldClass = 'bg-[#1c1b1f] border border-[#49454f] text-[#e3e3e3] text-[11px] rounded-lg px-2 py-1 focus:outline-none focus:border-[#aac7ff]';
 const iconBtn = 'h-8 w-8 rounded-xl bg-[#25232a] border border-[#49454f] flex items-center justify-center transition-all flex-shrink-0';
 
@@ -163,8 +164,9 @@ export default function TaskPanel({
                 onDrop={() => { if (dragId) onReorder(dragId, task.id); setDragId(null); }}
                 onDragEnd={() => setDragId(null)}
                 onClick={() => onSelect(task.id)}
-                className={`p-3.5 bg-[#121212] border rounded-xl flex items-center justify-between gap-3 group transition-all duration-200 cursor-pointer ${isTarget ? 'border-[#aac7ff] bg-[#171a24]' : 'border-[#2d2b30] hover:border-[#43474e]'} ${dragId === task.id ? 'opacity-40' : ''}`}
+                className={`relative overflow-hidden p-3.5 pl-5 bg-[#121212] border rounded-xl flex items-center justify-between gap-3 group transition-all duration-200 cursor-pointer ${isTarget ? 'border-[#aac7ff] bg-[#171a24]' : 'border-[#2d2b30] hover:border-[#43474e]'} ${dragId === task.id ? 'opacity-40' : ''}`}
               >
+                <span className="absolute inset-y-0 left-0 w-1" style={{ backgroundColor: PRIORITY_COLORS[task.priority] || PRIORITY_COLORS.Medium }} aria-hidden="true" />
                 {sortBy === 'manual' && <GripVertical className="h-4 w-4 text-neutral-600 cursor-grab flex-shrink-0" aria-hidden="true" />}
                 <div className="flex flex-col min-w-0 flex-1 gap-2">
                   <span className="text-xs font-medium text-[#e3e3e3] break-words flex items-center gap-1.5">

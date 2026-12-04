@@ -1,62 +1,82 @@
-# Pomo.Material v3 🎯
+# Pomo.Material v6 🎯
 
-A sleek, minimalist, multi-user Pomodoro focus engine built with React, Tailwind CSS, and Upstash Redis. This version features a secure cloud identity layer, letting multiple users register and manage independent, isolated task decks and custom categories on a single deployment.
+A minimalist, multi-user Pomodoro focus timer with a task manager, built with React, Tailwind CSS and Upstash Redis. Works as a guest (data stays in your browser) or with a cloud account that syncs across devices. Installable as a PWA.
 
 ---
 
 ## ✨ Features
 
-* **Multi-User Cloud Isolation:** Secure registration and login gates powered by serverless cryptographic verification. Each user gets an independent data partition.
-* **Task-Aware Focus Engine:** Link active task cards directly to your countdown timer to maintain zero-in visibility on your current objective.
-* **Dynamic Taxonomy Customization:** Create, configure, and delete your own custom workflow buckets (e.g., `Project 101`, `Firm Initiative`, `Personal`) directly through the UI.
-* **Cross-Device Session Sync:** Powered by Upstash Redis to securely persist active queues, completed task logs, and category profiles across mobile and desktop browsers.
-* **Native Cryptographic Hashing:** Uses Node.js's native `crypto` library (PBKDF2) to securely salt and hash user credentials before they touch the cloud.
-* **Zero-Dependency Auth Maintenance:** Eliminates heavy external npm compiled binaries (like native bcrypt) to ensure lightning-fast serverless execution on Vercel Edge infrastructure.
+* **Reliable timer:** driven by an absolute end time and a Web Worker, so it stays accurate when the window is minimized or the tab is in the background. Survives page reloads. The countdown also shows in the tab title.
+* **Full Pomodoro cycle:** focus / short break / long break (after N sessions), optional auto-start of the next interval, all configurable.
+* **Task-aware focus:** pin a task to the timer; completed focus time is tracked per task.
+* **Task management:** add, edit, delete, complete and **restore** tasks; categories; priority and due dates with overdue highlighting; sort by priority, due date or **manual drag-and-drop**; an "All / Today" filter.
+* **Statistics:** last-7-days completion chart (proportional priority breakdown), plus focus sessions and minutes.
+* **Alerts:** end-of-interval chime and desktop notification, task-completion chime, and periodic pending-task reminders. Notification permission is requested on first Start (or from the settings panel).
+* **Accounts or guest mode:** guests can later "Sign up to sync" and their data is carried over.
+* **Keyboard:** `Space` starts / pauses the timer.
+* **Offline-capable PWA** (service worker caches the app shell; API calls always hit the network).
+
+## 🔐 Security model
+
+* Passwords are hashed with PBKDF2-SHA512 (210,000 iterations, per-user salt) and compared in constant time. Older, weaker hashes are upgraded automatically at next login.
+* The browser never stores your password: sign-in returns a random **session token** (30-day sliding expiry; only its SHA-256 is stored server-side). Sign Out revokes it.
+* Login and sign-up are **rate limited**; request payloads are validated and size-limited.
+* Sign-up username claims are atomic (`SET NX`).
+* Saves are **version-checked**: if another device saved first, the latest data is loaded instead of silently overwritten.
 
 ---
 
-## 🛠️ Architecture & Tech Stack
+## 🛠️ Tech Stack
 
-* **Frontend UI:** React 19 + Vite (Modern SPA Framework)
-* **Styling & Design:** Tailwind CSS + Lucide React Icons (Dark-theme Material Aesthetics)
-* **Backend Framework:** Vercel Serverless Edge Functions
-* **Database Layer:** Upstash Redis (Durable, Low-Latency Key-Value Cloud Storage)
-* **Security Middleware:** Native Node.js `crypto` API (PBKDF2 Hashing Engine)
+* **Frontend:** React 19 + Vite, Tailwind CSS (compiled at build time), Lucide icons
+* **Backend:** Vercel serverless function (`api/sync.js`)
+* **Database:** Upstash Redis
 
----
+## 🗄️ Redis keys
 
-## 🗄️ Database Schema Key Mapping
+| Key | Contents |
+| --- | --- |
+| `pomo_user:[username]` | `{ salt, hash, iter }` |
+| `pomo_session:[sha256(token)]` | username (TTL 30 days) |
+| `pomo_data:[username]` | `{ tasks, completedTasks, buckets, preferences, focusLog, version }` |
+| `pomo_rl:*` | rate-limit counters (short TTL) |
 
-Data structures are securely partitioned in Upstash Redis using the user's standardized username as a namespace boundary:
-
-* `pomo_user:[username]` ➡️ Object containing the unique password hash and random cryptographic salt.
-* `pomo_tasks:[username]` ➡️ Array containing active task objects (text, bucket selection, due date).
-* `pomo_completed:[username]` ➡️ Array logging completed task metadata and completion timestamps.
-* `pomo_buckets:[username]` ➡️ Array defining user-customized dropdown workflow categories.
+Legacy `pomo_tasks:` / `pomo_completed:` / `pomo_buckets:` keys from v3–v5 are read as a fallback and migrated on the first save.
 
 ---
 
-## 🚀 Deployment & Environment Setup
+## 🚀 Development
 
-To deploy this workspace instance, configure the following environmental parameters on your Vercel hosting platform:
+```bash
+npm install
+npm run dev      # Vite dev server (guest mode works; /api needs Vercel)
+npm test         # vitest: API + utility tests
+npm run lint     # ESLint
+npm run build    # production build into dist/
+```
 
-### 1. Database Provisioning
-1. Navigate to your **Vercel Project Dashboard**.
-2. Go to the **Storage** tab and provision a new **Upstash Redis** database instance.
-3. Link the database to your project. Vercel will automatically inject `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` variables.
+To run the API locally, use `vercel dev` with `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` set.
 
-### 2. Deployment
-Commit the updated code directly to your `main` branch. Vercel will automatically run the build sequence, parse the Node native `crypto` layer, and expose your global application workspace live to your web URL.
+## ☁️ Deployment
 
----
+1. In your Vercel project, add a **Upstash Redis** database under **Storage** (this injects `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`).
+2. Push to `main`; Vercel builds the Vite app and deploys `api/sync.js` as a serverless function.
 
-## 📂 Repository File Blueprint
+> Upgrading from v5: existing users stay signed in only until their next request: sessions now use tokens, so they will be asked to sign in once. Their data and passwords carry over.
+
+## 📂 Layout
 
 ```text
-├── api/
-│   └── sync.js           # Multi-tenant API handling Registration, Login, and Cloud CRUD
+├── api/sync.js                  # Auth (sign up / log in / log out), sessions, cloud load & save
+├── public/                      # manifest, icons, service worker
 ├── src/
-│   ├── App.jsx           # Monolithic Frontend layout, state engines, and UI views
-│   └── main.jsx          # React SPA entry mounting point
-├── package.json          # Dependency configurations and build scripts
-└── README.md             # Project documentation
+│   ├── App.jsx                  # Composition: session, timer, reminders, task actions
+│   ├── api.js                   # fetch helpers
+│   ├── alerts.js                # chimes + desktop notifications
+│   ├── utils.js                 # dates, formatting, defaults, normalisation
+│   ├── hooks/
+│   │   ├── usePomodoro.js       # timer engine (worker-driven, persisted)
+│   │   └── useWorkspaceData.js  # load / debounced save / conflict handling
+│   └── components/              # AuthGate, TimerPanel, TaskPanel, StatsView, ProjectFooter
+└── tests/                       # vitest suites
+```

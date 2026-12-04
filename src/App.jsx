@@ -41,7 +41,9 @@ export default function App() {
   const [timeLeft, setTimeLeft] = useState(25 * 60);
   const [isTimerRunning, setIsTimerRunning] = useState(false);
   const [showTimerConfig, setShowTimerConfig] = useState(false);
-  const timerRef = useRef(null);
+  const timeLeftRef = useRef(timeLeft);
+  timeLeftRef.current = timeLeft;
+  const audioCtxRef = useRef(null);
 
   // --- Persistent Preferences & Alert States ---
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
@@ -101,8 +103,12 @@ export default function App() {
     try {
       const AudioContext = window.AudioContext || window.webkitAudioContext;
       if (!AudioContext) return;
-      const ctx = new AudioContext();
-      
+      // Reuse one context (unlocked by the Start click) so the end chime can
+      // play even when the tab is in the background.
+      if (!audioCtxRef.current) audioCtxRef.current = new AudioContext();
+      const ctx = audioCtxRef.current;
+      if (ctx.state === 'suspended') ctx.resume();
+
       if (type === 'timer-end' && enableTimerChime) {
         // High to Low elegant desk chime
         const now = ctx.currentTime;
@@ -177,42 +183,73 @@ export default function App() {
   }, [focusLength, breakLength, timerMode]);
 
   // --- Timer Tick Controller ---
+  // Uses an absolute end timestamp (not tick counting) so throttled/suspended
+  // background tabs still show the correct time, and a Web Worker as the
+  // heartbeat because worker timers are not throttled when the tab is hidden.
   useEffect(() => {
-    if (isTimerRunning) {
-      timerRef.current = setInterval(() => {
-        setTimeLeft((prev) => {
-          if (prev <= 1) {
-            clearInterval(timerRef.current);
-            setIsTimerRunning(false);
-            
-            const finishedMode = timerMode;
-            const nextMode = timerMode === 'Focus' ? 'Break' : 'Focus';
-            
-            // Execute audio alert and system notification hooks
-            playAudioChime('timer-end');
-            sendDesktopNotification(`⌛ ${finishedMode} Interval Completed!`, {
-              body: finishedMode === 'Focus' 
-                ? "Excellent focus block. Time to step back, stretch, and unlock your break." 
-                : "Break interval expired. Standup complete, let's step back into the core sprint.",
-              requireInteraction: true,
-              tag: "pomo-timer-complete"
-            });
+    if (!isTimerRunning) return;
 
-            if (typeof confetti === 'function') {
-              confetti({ particleCount: 80, spread: 60, colors: finishedMode === 'Focus' ? ['#aac7ff', '#bacfbc'] : ['#ffe082', '#ffb4a2'] });
-            }
-            
-            setTimerMode(nextMode);
-            return nextMode === 'Focus' ? focusLength * 60 : breakLength * 60;
-          }
-          return prev - 1;
-        });
-      }, 1000);
-    } else {
-      clearInterval(timerRef.current);
+    const endTime = Date.now() + timeLeftRef.current * 1000;
+    let finished = false;
+
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      setIsTimerRunning(false);
+
+      const finishedMode = timerMode;
+      const nextMode = timerMode === 'Focus' ? 'Break' : 'Focus';
+
+      playAudioChime('timer-end');
+      sendDesktopNotification(`⌛ ${finishedMode} Interval Completed!`, {
+        body: finishedMode === 'Focus'
+          ? "Excellent focus block. Time to step back, stretch, and unlock your break."
+          : "Break interval expired. Standup complete, let's step back into the core sprint.",
+        requireInteraction: true,
+        tag: "pomo-timer-complete"
+      });
+
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 80, spread: 60, colors: finishedMode === 'Focus' ? ['#aac7ff', '#bacfbc'] : ['#ffe082', '#ffb4a2'] });
+      }
+
+      setTimerMode(nextMode);
+      setTimeLeft(nextMode === 'Focus' ? focusLength * 60 : breakLength * 60);
+    };
+
+    const tick = () => {
+      const remaining = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+      if (remaining <= 0) finish();
+      else setTimeLeft(remaining);
+    };
+
+    let worker = null;
+    let fallback = null;
+    try {
+      const src = 'setInterval(function(){postMessage(0)},500)';
+      const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+      worker = new Worker(url);
+      URL.revokeObjectURL(url);
+      worker.onmessage = tick;
+    } catch (e) {
+      fallback = setInterval(tick, 500);
     }
-    return () => clearInterval(timerRef.current);
+
+    document.addEventListener('visibilitychange', tick);
+    window.addEventListener('focus', tick);
+
+    return () => {
+      if (worker) worker.terminate();
+      if (fallback) clearInterval(fallback);
+      document.removeEventListener('visibilitychange', tick);
+      window.removeEventListener('focus', tick);
+    };
   }, [isTimerRunning, timerMode, focusLength, breakLength, enableTimerChime]);
+
+  // Show the countdown in the tab title so it's visible while minimized
+  useEffect(() => {
+    document.title = isTimerRunning ? `${formatTime(timeLeft)} · ${timerMode}` : 'Pomodoro Timer';
+  }, [timeLeft, isTimerRunning, timerMode]);
 
   // Data Hydration Orchestrator
   useEffect(() => {
@@ -706,7 +743,17 @@ export default function App() {
                 </button>
                 
                 <button 
-                  onClick={() => setIsTimerRunning(!isTimerRunning)}
+                  onClick={() => {
+                    // Unlock audio on a user gesture so the end chime isn't blocked later
+                    try {
+                      const AC = window.AudioContext || window.webkitAudioContext;
+                      if (AC) {
+                        if (!audioCtxRef.current) audioCtxRef.current = new AC();
+                        audioCtxRef.current.resume();
+                      }
+                    } catch (e) {}
+                    setIsTimerRunning(!isTimerRunning);
+                  }}
                   className={`px-4 py-2 rounded-xl text-[11px] font-medium transition-all flex items-center gap-1.5 ${isTimerRunning ? 'bg-[#3d1d1d] text-[#ffb4ab] border border-[#601414]' : 'bg-[#212433] text-[#aac7ff] border-[#30374d] hover:bg-[#2a3047]'}`}
                 >
                   {isTimerRunning ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}

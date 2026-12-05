@@ -236,15 +236,15 @@ export default function App() {
       return <AuthGate onSubmit={handleAuthSubmit} onGuest={handleGuestLogin} onRetry={retry} feedback={loadError} />;
     }
     return (
-      <div className="min-h-screen bg-[#121212] flex items-center justify-center text-xs text-neutral-500">Loading your workspace…</div>
+      <div className="min-h-screen bg-[#121212] flex items-center justify-center text-xs text-neutral-400">Loading your workspace…</div>
     );
   }
 
   const tabClass = (tab) =>
-    `px-4 py-1.5 rounded-lg font-medium flex items-center gap-1.5 transition-all ${activeTab === tab ? 'bg-[#25232a] text-[#aac7ff]' : 'text-neutral-400 hover:text-white'}`;
+    `tap px-4 py-1.5 rounded-lg font-medium flex items-center justify-center gap-1.5 transition-all ${activeTab === tab ? 'bg-[#25232a] text-[#aac7ff]' : 'text-neutral-400 hover:text-white'}`;
 
   return (
-    <div className="min-h-screen bg-[#121212] text-[#e3e3e3] flex flex-col items-center py-8 px-4 w-full">
+    <div className="min-h-screen bg-[#121212] text-[#e3e3e3] flex flex-col items-center py-6 sm:py-8 px-3 sm:px-4 w-full">
       <div className="w-full max-w-5xl flex flex-wrap justify-between items-center gap-3 mb-6 px-2">
         <div className="flex items-center gap-2">
           <div className="h-2 w-2 bg-[#bacfbc] rounded-full" />
@@ -252,7 +252,7 @@ export default function App() {
             Logged in as: <strong className="text-[#e3e3e3]">{isGuest ? 'Guest' : username}</strong>
           </span>
           {status !== 'idle' && (
-            <span role="status" className={`text-[10px] ${status === 'error' ? 'text-[#ffb4a2]' : 'text-neutral-600'}`}>
+            <span role="status" className={`text-[11px] ${status === 'error' ? 'text-[#ffb4a2]' : 'text-neutral-400'}`}>
               · {isGuest && status === 'saved' ? 'Saved locally' : STATUS_TEXT[status]}
               {status === 'error' && (
                 <button onClick={retry} className="ml-1.5 underline underline-offset-2">Retry</button>
@@ -272,11 +272,11 @@ export default function App() {
 
         <div className="flex gap-2">
           {isGuest && (
-            <button onClick={() => setShowAuth(true)} className="px-3 py-1.5 bg-[#212433] border border-[#30374d] text-[#aac7ff] hover:bg-[#2a3047] rounded-xl text-[11px] font-medium transition-colors">
+            <button onClick={() => setShowAuth(true)} className="tap px-3 py-1.5 bg-[#212433] border border-[#30374d] text-[#aac7ff] hover:bg-[#2a3047] rounded-xl text-[11px] font-medium transition-colors">
               Sign up to sync
             </button>
           )}
-          <button onClick={() => handleLogOut()} className="px-3 py-1.5 bg-[#25232a] border border-[#49454f] text-[#919191] hover:text-[#ffb4a2] rounded-xl text-[11px] font-medium transition-colors">
+          <button onClick={() => handleLogOut()} className="tap px-3 py-1.5 bg-[#25232a] border border-[#49454f] text-[#919191] hover:text-[#ffb4a2] rounded-xl text-[11px] font-medium transition-colors">
             Sign Out
           </button>
         </div>

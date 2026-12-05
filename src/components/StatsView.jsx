@@ -32,7 +32,7 @@ export default function StatsView({ completedTasks, buckets, focusLog }) {
 
   const tile = (label, value, color) => (
     <div className="bg-[#121212] border border-[#2d2b30] p-3.5 rounded-xl text-center space-y-1">
-      <span className="text-[9px] font-bold uppercase tracking-wider block" style={{ color }}>{label}</span>
+      <span className="text-[11px] font-bold uppercase tracking-wider block" style={{ color }}>{label}</span>
       <p className="text-xl font-mono font-bold text-[#e3e3e3]">{value}</p>
     </div>
   );
@@ -42,9 +42,9 @@ export default function StatsView({ completedTasks, buckets, focusLog }) {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-800/60 pb-4">
         <div>
           <h2 className="text-base font-medium text-[#e3e3e3]">Metrics &amp; Core Insights</h2>
-          <p className="text-[11px] text-neutral-500 mt-0.5">Real-time breakdown of tasks processed across workstreams.</p>
+          <p className="text-[11px] text-neutral-400 mt-0.5">Real-time breakdown of tasks processed across workstreams.</p>
         </div>
-        <label className="flex items-center gap-2 text-[10px] text-[#919191] font-medium">
+        <label className="flex items-center gap-2 text-[11px] text-[#919191] font-medium">
           Filter Deck:
           <select
             value={filter} onChange={(e) => setFilter(e.target.value)}
@@ -65,13 +65,13 @@ export default function StatsView({ completedTasks, buckets, focusLog }) {
       </div>
 
       <div className="bg-[#121212] border border-[#2d2b30] rounded-2xl p-4 space-y-4">
-        <span className="text-[10px] font-bold text-[#919191] uppercase tracking-wider block">Completion Engine Output (Last 7 Days)</span>
+        <span className="text-[11px] font-bold text-[#919191] uppercase tracking-wider block">Completion Engine Output (Last 7 Days)</span>
         <div className="h-40 flex items-end justify-between gap-2 pt-2 border-b border-neutral-800 px-2">
           {chartData.map((day) => {
             const pct = maxTotal > 0 ? (day.total / maxTotal) * 100 : 0;
             return (
               <div key={day.date} className="flex flex-col items-center flex-1 group relative h-full justify-end">
-                <div className="absolute bottom-full mb-2 bg-[#1c1b1f] border border-[#49454f] rounded-lg p-2 text-[9px] text-[#e3e3e3] opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10 space-y-0.5 shadow-xl min-w-[75px] text-center">
+                <div className="absolute bottom-full mb-2 bg-[#1c1b1f] border border-[#49454f] rounded-lg p-2 text-[11px] text-[#e3e3e3] opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10 space-y-0.5 shadow-xl min-w-[75px] text-center">
                   <p className="font-bold border-b border-neutral-800 pb-0.5 mb-1">{day.date}</p>
                   <p className="text-[#ffb4ab]">High: {day.High}</p>
                   <p className="text-[#ffe082]">Med: {day.Medium}</p>
@@ -88,13 +88,13 @@ export default function StatsView({ completedTasks, buckets, focusLog }) {
                   {day.Medium > 0 && <div className="bg-[#ffe082]/80" style={{ flexGrow: day.Medium, flexBasis: 0 }} />}
                   {day.Low > 0 && <div className="bg-[#c2e7ff]/80" style={{ flexGrow: day.Low, flexBasis: 0 }} />}
                 </div>
-                <span className="text-[8px] text-neutral-500 mt-2 font-mono">{day.date.slice(5).replace('-', '/')}</span>
+                <span className="text-[10px] text-neutral-400 mt-2 font-mono">{day.date.slice(5).replace('-', '/')}</span>
               </div>
             );
           })}
         </div>
-        {maxTotal === 0 && <p className="text-xs text-neutral-600 italic text-center">No completed tasks in the last 7 days yet.</p>}
-        <div className="flex justify-center gap-4 text-[9px] text-neutral-500 pt-1">
+        {maxTotal === 0 && <p className="text-xs text-neutral-400 italic text-center">No completed tasks in the last 7 days yet.</p>}
+        <div className="flex justify-center gap-4 text-[11px] text-neutral-400 pt-1">
           <div className="flex items-center gap-1.5"><div className="h-1.5 w-1.5 bg-[#ffb4ab] rounded-full" /> High</div>
           <div className="flex items-center gap-1.5"><div className="h-1.5 w-1.5 bg-[#ffe082] rounded-full" /> Medium</div>
           <div className="flex items-center gap-1.5"><div className="h-1.5 w-1.5 bg-[#c2e7ff] rounded-full" /> Low</div>

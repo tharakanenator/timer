@@ -28,10 +28,10 @@ export default function AuthGate({ onSubmit, onGuest, onBack, onRetry, feedback,
       <div className="flex-grow" />
       <div className="w-full max-w-sm bg-[#1c1b1f] border border-[#2d2b30] rounded-[28px] p-6 shadow-xl space-y-5">
         <div className="text-center">
-          <span className="text-[10px] font-bold tracking-widest text-[#aac7ff] uppercase">Task Manager v6</span>
+          <span className="text-[11px] font-bold tracking-widest text-[#aac7ff] uppercase">Task Manager v6</span>
           <h1 className="text-xl font-medium text-[#e3e3e3] mt-1">{isSignUp ? 'Create Account' : 'Sign In'}</h1>
           {upgrading && isSignUp && (
-            <p className="text-[11px] text-neutral-500 mt-1">Your guest tasks will be moved into the new account.</p>
+            <p className="text-[11px] text-neutral-400 mt-1">Your guest tasks will be moved into the new account.</p>
           )}
         </div>
 
@@ -73,14 +73,14 @@ export default function AuthGate({ onSubmit, onGuest, onBack, onRetry, feedback,
 
         <button
           type="button" onClick={() => setIsSignUp(!isSignUp)}
-          className="w-full text-[11px] text-neutral-500 hover:text-[#aac7ff] transition-colors"
+          className="w-full text-[11px] text-neutral-400 hover:text-[#aac7ff] transition-colors"
         >
           {isSignUp ? 'Already have an account? Sign in' : "New here? Create an account"}
         </button>
 
         <div className="relative flex py-1 items-center">
           <div className="flex-grow border-t border-[#2d2b30]" />
-          <span className="flex-shrink mx-3 text-[10px] text-[#79747e] font-medium uppercase tracking-wider">Or</span>
+          <span className="flex-shrink mx-3 text-[11px] text-[#79747e] font-medium uppercase tracking-wider">Or</span>
           <div className="flex-grow border-t border-[#2d2b30]" />
         </div>
 
